@@ -8,3 +8,13 @@ __pycache__/
 
 # Local machine config (may grant sensitive permissions)
 .claude/settings.local.json
+
+# Local credentials (never commit)
+.env
+.env.*
+!.env.example
+*API_KEY*.md
+TOS_Config.md
+vidu.json
+*.pem
+*.key
