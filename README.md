@@ -64,6 +64,16 @@
 使用 $v2role-card 分析我上传的视频，确认角色数量、逐角色描述和视频风格后生成同风格 16:9 四视图角色卡。
 ```
 
+### image-role-card
+
+根据一张或多张静态参考图，为已有角色制作 16:9 四视图卡。沿用原图画风，优先保留动物、吉祥物、怪兽、机甲和玩偶等角色的轮廓、部件连接、非对称标记和材质。对原图未展示的部位，按其对辨识度的影响请求补图或标注推断。
+
+在本机填写 Vidu Key 后可以使用 GPT-Image-2.6 生图。Codex 也可使用内置生图，其他智能体可调用宿主已接入的图生图工具。[Vidu 配置](image-role-card/references/vidu-image.md) · [其他生图工具](image-role-card/references/image-backend.md)
+
+```text
+使用 $image-role-card 为我上传的角色图片制作四视图卡，尽量还原原图。
+```
+
 ### video-reverse-replicate-product
 
 输入一段成片视频和可选的 1-3 张同一目标产品图片，输出一套可复刻的生产素材包：分镜大纲、角色/场景/产品参考图、段级生视频提示词，以及可选的复刻成片。提供产品图时保留原片剧情与产品调度，把原片产品替换为用户产品；不提供时保持原流程。
@@ -113,6 +123,7 @@ mkdir -p ~/.codex/skills
 ln -s /absolute/path/to/skills/cl-write-prd ~/.codex/skills/cl-write-prd
 ln -s /absolute/path/to/skills/ai-character-cards ~/.codex/skills/ai-character-cards
 ln -s /absolute/path/to/skills/v2role-card ~/.codex/skills/v2role-card
+ln -s /absolute/path/to/skills/image-role-card ~/.codex/skills/image-role-card
 ln -s /absolute/path/to/skills/video-reverse-replicate-product ~/.codex/skills/video-reverse-replicate-product
 ln -s /absolute/path/to/skills/video-white-model-prompt ~/.codex/skills/video-white-model-prompt
 ```
