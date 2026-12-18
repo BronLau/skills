@@ -17,8 +17,13 @@
 按 [素材范围](screenshot-placeholder.md#确定素材范围) 选择本次需执行的操作。
 
 - **HTML 卡片**放在“页面设计”标题下、首个页面子标题前。同版复用，上传时保留实际文件名，如 `<figure view-type="Card"><source path="@./prototype.html" name="prototype.html"/></figure>`。核对文件资源、版本、名称、卡片视图与位置后，才移除被替换的旧卡片，保留其他附件。缺少 HTML 原文件时说明缺失，不以路径文字代替。
-- **截图**优先用 `block_insert_after` 将已检查的本地图片插在对应页面标题、原占位或待替换图片后，图名前，如 `<img path="@./screenshots/page.png"/>`。按比例展示，图名单独成段，格式见 [占位格式](screenshot-placeholder.md#占位格式)。回读确认新图的资源、位置和顺序后才移除原占位或被替换的旧图，保留图名与有效说明。
-- 备选命令 `docs +media-insert --file` 会将图片放在文末。用返回的图片 block ID 和 `block_move_after` 移至目标位置，核对文末无残留。
+- **截图**优先用 `block_insert_after` 将原图插在对应页面标题、原占位或待替换图片后，图名前。图名单独成段，格式见 [占位格式](screenshot-placeholder.md#占位格式)。回读确认新图资源、位置、顺序与尺寸后才移除原占位或被替换的旧图，保留图名与有效说明。
+
+## 截图显示尺寸
+
+- 上传完整 PNG。2× 截图的显示宽度取原图像素宽度的一半和当前位置可用宽度中的较小值。按实际截图边界计算，避免小数坐标取整引发额外缩放。优先测量正文、分栏或单元格，普通正文无法测量时按 800 px 估算。高度按原图比例取整。用户指定的其他倍率图片按实际倍率换算。
+- 将 [截图脚本](../scripts/capture.cjs) 的 `displayWidth`、`displayHeight` 用作显示尺寸。例如 1120 × 600 的 2× 原图用 `<img path="@./screenshots/page.png" width="560" height="300" align="center"/>`。备选 `docs +media-insert --file ./screenshots/page.png --width 560 --align center` 会将图片放在文末，按返回的图片 block ID 用 `block_move_after` 移至目标位置，核对文末无残留。
+- 用 `--detail full` 回读。若返回原图宽高和 `scale`，用原图宽高乘 `scale` 核对显示尺寸，允许 1 px 取整误差。若只返回显示尺寸，直接比对。若尺寸未生效，复用已写入资源调整目标块，避免重复上传。以常规阅读宽度复查图中文字。过宽时先缩小取景范围，确需总览时在授权范围内配关键局部图。
 
 ## 回读与异常处理
 

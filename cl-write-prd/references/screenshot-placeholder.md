@@ -8,10 +8,29 @@
 
 ## 自动截图
 
-1. 已有准确截图可复用。需要新截图时，使用当前会话确认的原型 URL 或本地 HTML，优先复用对应标签页。按浏览器工具指引确认能操作页面并保存可上传的图片。
-2. 用已有演示数据进入目标页面、弹窗或交互状态，等待加载稳定。一张图表达一个主要状态。页面按应用内容边界取景，局部交互保留少量必要上下文。
-3. 优先截元素或区域。整视口截图可裁去无关留白和浏览器边缘，保留原有比例、完整控件与文案。不要修改原型布局或用生成图、SVG 替代原型截图。
-4. 查看最终图片，核对状态、文案、清晰度和边界。取景不合格先重截或裁切并复查。浏览器不可用、原型不可访问、无法复现最终需求或仍无合格图片时，准备占位并说明具体原因或差异。
+1. 使用已确认的原型 URL 或本地 HTML。保持原 CSS 视口、布局和 100% 页面缩放，用设备像素比 2 渲染，直接输出无损 PNG。已有同版且符合清晰度要求的截图可复用。当前工具仅返回 1× 或 JPEG 时，优先换用能原生截取 2× PNG 的工具并复现相同状态。
+2. 用演示数据进入目标状态，等字体、图片和布局稳定，移开无关悬浮提示和文字选区。一张图表达一个主要状态。优先截元素或区域，整页按应用边界取景，弹窗和控件保留少量上下文。仅在裁切已保存的位图时将 CSS 坐标乘以设备倍率。
+3. 核对实际 PNG 文件头和像素宽高，均应为取景区域 CSS 尺寸的两倍，允许边界取整。不要放大 1× 位图、经过 JPEG 中转、改扩展名或修改原型布局。不得用生成图或 SVG 代替截图。
+4. 查看原图及 [正文显示尺寸](lark-editing.md#截图显示尺寸) 下的效果，检查文案、控件、边界和细线。取景或清晰度不合格先重截。无法访问原型、无法复现或仍无合格图片时保留已有素材，空缺处准备占位，并说明原因。
+
+### 用 Playwright 截图
+
+在 Node.js Playwright 环境中调用 [capture.cjs](../scripts/capture.cjs)。以下为异步函数内的示例，`skillDir` 是本技能绝对路径。传入已启动的浏览器、原型视口和地址，输出到任务目录下的新文件。复用已有 2× 页面时直接调用 `capturePng`。
+
+```js
+const { createContext, capturePng } = require(skillDir + '/scripts/capture.cjs')
+const context = await createContext(browser, { viewport })
+try {
+  const page = await context.newPage()
+  await page.goto(prototypeUrl)
+  // 在此复现目标交互，下例以已打开的弹窗为例。
+  const dialog = page.getByRole('dialog', { name: '创建人物形象' })
+  const shot = await capturePng(dialog, 'screenshots/dialog.png', { columnWidth: 800 })
+  console.log(shot)
+} finally {
+  await context.close()
+}
+```
 
 ## 占位格式
 
