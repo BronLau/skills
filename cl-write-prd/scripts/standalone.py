@@ -18,6 +18,7 @@ CONCAT = re.compile(
     r"""(?:\s*\+\s*["'](\.[\w.-]+)["'])?"""
 )
 CSS_URL = re.compile(r"""url\(\s*['"]?([^'"\s)]+)['"]?\s*\)""", re.I)
+CSS_IMPORT = re.compile(r"""@import\s*(["'])([^"']+)\1""", re.I)
 MEDIA = {'.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.avif', '.ico',
          '.mp4', '.webm', '.mov', '.mp3', '.wav', '.m4a', '.ogg', '.woff2',
          '.woff', '.ttf', '.otf'}
@@ -53,7 +54,8 @@ def literal(value):
     return json.dumps(value, ensure_ascii=False).replace('<', r'\u003c')
 
 
-def export(source, output):
+def collect(source):
+    """Return the prepared offline HTML and all local dependencies with source paths."""
     root = source.parent.resolve() / 'assets'
     if root.resolve() != root:
         raise ValueError('assets 目录不能指向原型目录外')
@@ -86,6 +88,7 @@ def export(source, output):
         if file.suffix in TEXT:
             text = file.read_text(encoding='utf-8')
             if file.suffix == '.css':
+                text = CSS_IMPORT.sub(r'@import url(\1\2\1)', text)
                 text = CSS_URL.sub(lambda m: css_url(m, name), text)
             else:
                 text = prepare(text)
@@ -125,6 +128,11 @@ def export(source, output):
                 if file.is_file() and (file.suffix.lower() in MEDIA or (suffix == '.js' and file.stem in assets)):
                     include(file.relative_to(root).as_posix())
 
+    return html, assets
+
+
+def export(source, output):
+    html, assets = collect(source)
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open('x', encoding='utf-8') as out:
         out.write(BOOT)

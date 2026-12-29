@@ -27,12 +27,13 @@ description: 根据当前会话已确认的原型和业务决策，为用户提�
 
 - 大纲、正文和验收按 [PRD 风格](references/prd-style.md) 组织。首次编写整篇文档、大范围改写、需要确定风格或用户要求时才参考 [范本](references/style-source.md)。
 - 创建或调整画板时读 [画板设计](references/diagram-design.md) 和当前 `lark-whiteboard`，准备可编辑的原生节点与连接器。
-- 涉及页面设计、原型附件或补图时按 [页面素材](references/screenshot-placeholder.md) 确定单文件 HTML 与 2× PNG 的范围。涉及模型行为时按 [Prompt](references/prd-style.md#prompt) 核对实际调用及需交付的 Markdown 附件。
+- 涉及页面设计、原型或补图时按 [页面素材](references/screenshot-placeholder.md) 确定在线原型链接与 2× PNG 的范围。涉及模型行为时按 [Prompt](references/prd-style.md#prompt) 核对实际调用及需交付的 Markdown 附件。
 
 ## 写入与校验
 
 1. 按 [成稿检查](references/prd-style.md#成稿检查) 核对本次交付。更新时在原定义处合并修订、清理过时内容，在授权范围内同步受影响的图、文、附件与验收。范围外差异仅提示。
-2. 按 [飞书编辑规则](references/lark-editing.md) 先定位或创建标题，再分块写入内容和资源。每次变更后回读，按实际结果决定是否继续。
-3. 复核改动及相关引用的内容、资源和可见排版，汇报完成情况、遗留差异和未验证项。
+2. 仅在实际新写、续写或更新万镜台 AI 飞书 PRD 前，按 [原型站点同步](references/prototype-site.md) 检查一次本地原型，有变化才更新同一公开站点。预览、讨论、只读、单独改原型时不发布。默认使用已验证的在线链接，不上传 HTML。
+3. 按 [飞书编辑规则](references/lark-editing.md) 先定位或创建标题，再分块写入内容和资源。每次变更后回读，按实际结果决定是否继续。
+4. 复核改动及相关引用的内容、资源和可见排版，汇报站点是否更新、文档改动、遗留差异和未验证项。
 
 不整篇覆盖已有文档，不修改未授权内容。只操作真实原型复现演示状态。导出使用独立副本，修改原型代码或执行真实生成、提交等业务操作须另有授权。

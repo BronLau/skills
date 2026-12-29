@@ -12,9 +12,11 @@
 - 并列文件或 Prompt 模块可用网格与文件卡片。新验收项用文档 `<checkbox done="false">…</checkbox>`，不创建飞书任务。仅修改已有待办的文案时保留勾选状态。
 - 画板按 [画板设计](diagram-design.md) 组织原生节点和提交顺序。新板在目标位置创建后填入内容，用 `lark-whiteboard` 回读并检查实际显示。
 
-## 附件与截图
+## 原型链接、附件与截图
 
-- **文件卡片**按实际文件名插入，如 `<figure view-type="Card"><source path="@./prototype.html" name="prototype.html"/></figure>`。按 [素材范围](screenshot-placeholder.md#确定素材范围) 将单文件原型放在“页面设计”标题下、首个页面子标题前。按 [Prompt](prd-style.md#prompt) 将各份 `.md` 放在对应简述旁。
+- **在线原型**按[素材范围](screenshot-placeholder.md#确定素材范围)，在“页面设计”标题下、首个页面子标题前插入普通超链接，如 `<p><a href="已验证的正式地址">万镜台 AI · 项目端原型（最新版）</a></p>`。只放本次涉及的入口，双端分开标注。保留已验证的查询参数和锚点，XML 属性里的 `&` 写成 `&amp;`。回读核对链接文字、实际 URL 和位置，同一入口不重复插入。
+- **旧 HTML 卡片**仅在授权替换该原型时处理。先验证在线页面、写入并回读链接，再移除对应旧卡片。历史快照、范围外资源和无法核实的旧件保留。同步站点不扩大飞书编辑范围。
+- **文件卡片**按实际文件名插入。仅用户明确要求离线 HTML 时按[单文件规则](screenshot-placeholder.md#仅在用户明确需要离线-html-时)交付，如 `<figure view-type="Card"><source path="@./prototype.html" name="prototype.html"/></figure>`。按 [Prompt](prd-style.md#prompt) 将各份 `.md` 放在对应简述旁。
 - 需要分片上传时用 `docs +media-insert --type file --file-view card --file <相对路径>`，再把返回的文件块从文末移到目标位置。
 - **复用与替换**以实际内容核对版本，不能仅凭同名判断。替换前保留旧卡片。新文件先回读核对资源、文件名、卡片视图和位置，再下载核对与已验证的交付文件一致，确认后只移除本次替换的旧卡片。无法核实时保留旧件并报告差异。
 - **截图**优先用 `block_insert_after` 将原图插在对应页面标题、原占位或待替换图片后，图名前。图名单独成段，格式见 [占位格式](screenshot-placeholder.md#占位格式)。回读确认新图资源、位置、顺序与尺寸后才移除原占位或被替换的旧图，保留图名与有效说明。
