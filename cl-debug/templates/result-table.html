@@ -1,0 +1,348 @@
+<div id="__ROOT__" class="tabular-nums">
+  <style>
+    #__ROOT__ {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;--a:var(--viz-series-1);--b:var(--viz-series-2)}
+    #__ROOT__ header {padding-inline-end:64px;display:grid;gap:4px}
+    #__ROOT__ [data-name]:empty {display:none}
+    #__ROOT__ [data-name="summary"] section {margin-block:10px}
+    #__ROOT__ .cl-cause {display:inline-grid;width:calc(100% - 24px);vertical-align:middle;align-items:center;grid-template-columns:minmax(0,1fr) minmax(56px,20%) 4em 5em;text-align:right;gap:6px}
+    #__ROOT__ .cl-cause span:first-child {text-align:left;overflow-wrap:anywhere}
+    #__ROOT__ .cl-summary {display:flex;flex-wrap:wrap;gap:4px 16px}
+    #__ROOT__ .cl-summary strong {font-weight:500}
+    #__ROOT__ .cl-total {background:color-mix(in srgb,var(--foreground) 6%,transparent);font-weight:500}
+    #__ROOT__ .cl-bar {display:inline-block;vertical-align:middle;inline-size:clamp(32px,7vw,80px);margin-inline-end:8px}
+    #__ROOT__ .cl-track {display:block;background:color-mix(in srgb,var(--foreground) 8%,transparent);height:7px;overflow:hidden;border-radius:3px}
+    #__ROOT__ .cl-track i {display:block;height:100%;background:var(--b);border-radius:3px}
+    #__ROOT__ .cl-time {display:inline-block;min-width:5ch;text-align:right}
+    #__ROOT__ .cl-text {overflow-wrap:anywhere;min-width:0}
+    #__ROOT__ .cl-detail {border-block-start:1px solid var(--border);padding-block:9px}
+    #__ROOT__ .cl-detail[open] summary {margin-block-end:8px}
+    #__ROOT__ .cl-task {display:inline-grid;width:calc(100% - 24px);vertical-align:middle;align-items:center;grid-template-columns:minmax(0,1.15fr) 5em minmax(0,1.6fr) auto;gap:6px}
+    #__ROOT__ .cl-task span {overflow-wrap:anywhere}
+    #__ROOT__ .cl-evidence {margin:6px 0 10px;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px}
+    #__ROOT__ .cl-evidence dd {margin:0;overflow-wrap:anywhere}
+    #__ROOT__ .cl-timeline {min-width:90px}
+    #__ROOT__ .cl-stage {min-width:7em;overflow-wrap:anywhere}
+    #__ROOT__ .cl-axis {display:block;width:100%;height:172px;overflow:visible}
+    #__ROOT__ .cl-axis text {fill:var(--foreground);font-size:11px}
+    #__ROOT__ .cl-dot {display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+    #__ROOT__ summary {overflow-wrap:anywhere}
+    #__ROOT__ h3 {margin-bottom:5px}
+    @media(max-width:550px){
+      #__ROOT__ .cl-task {grid-template-columns:minmax(0,1fr) auto auto}
+      #__ROOT__ .cl-task span:nth-child(3) {grid-column:1/-1;grid-row:2}
+      #__ROOT__ .cl-bar {display:none}
+    }
+    @media(pointer:coarse){#__ROOT__ summary {min-height:44px;padding-block:10px}}
+  </style>
+  <header>
+    <h2>万镜台 AI · <span data-name="title"></span></h2>
+    <div class="text-small text-muted" data-name="when"></div>
+    <div data-name="counts" class="cl-summary"></div>
+    <div data-name="notice" class="cl-text"></div>
+  </header>
+  <div class="viz-controls" data-name="controls"></div>
+  <div data-name="results" aria-live="polite" class="text-small"></div>
+  <div data-name="summary"></div>
+  <section data-name="trend" hidden></section>
+  <section data-name="records"></section>
+  <script>
+  (()=>{
+    const root=document.getElementById("__ROOT__")
+    const data=__DATA__
+    const get=name=>root.querySelector('[data-name="'+name+'"]')
+    const put=(p,tag,text,cls)=>{
+      const e=document.createElement(tag)
+      if(text!=null)e.textContent=String(text)
+      if(cls)e.className=cls
+      p.append(e)
+      return e
+    }
+    const group=(items,key)=>{
+      const out=new Map()
+      for(const t of items){
+        const name=key(t)
+        if(!out.has(name))out.set(name,[])
+        out.get(name).push(t)
+      }
+      return out
+    }
+    const measured=t=>t.status==="成功"&&t.seconds!=null
+    const fmt=n=>n==null?"—":Math.floor(Math.round(n)/60)+":"+String(Math.round(n)%60).padStart(2,"0")
+    const local=t=>new Date((t+28800)*1000).toISOString().replace("T"," ").slice(0,19)
+    const stamp=t=>t==null?"—":local(t).slice(5)
+    const sorted=items=>items.filter(measured).map(t=>t.seconds).sort((a,b)=>a-b)
+    const median=v=>v.length?(v[(v.length-1)>>1]+v[v.length>>1])/2:null
+    const quant=(v,q)=>v[Math.ceil(v.length*q/100)-1]
+    const pct=(n,d)=>(n*100/d).toFixed(1)+"%"
+    function table(p,cols){
+      const tbl=put(put(p,"div",null,"table-responsive"),"table",null,"table table-sm")
+      const tr=tbl.createTHead().insertRow()
+      for(const [k,col] of cols.entries()){
+        const cell=put(tr,"th",col,k?"text-end text-nowrap":"text-nowrap")
+        cell.scope="col"
+      }
+      return tbl.createTBody()
+    }
+    function line(body,values,total=false){
+      const tr=body.insertRow()
+      if(total)tr.className="cl-total"
+      values.forEach((v,i)=>{
+        const cell=i?tr.insertCell():put(tr,"th")
+        if(!i)cell.scope="row"
+        cell.className=i?"text-end text-nowrap":"cl-stage"
+        if(typeof v==="function")v(cell)
+        else cell.textContent=v??"—"
+      })
+    }
+    function bar(cell,offset,part){
+      const track=put(cell,"span",null,"cl-track")
+      track.setAttribute("aria-hidden","true")
+      const fill=put(track,"i")
+      fill.style.marginInlineStart=(offset*100)+"%"
+      fill.style.width=(part*100)+"%"
+    }
+    const tasks=data.tasks, matched=tasks.filter(t=>t.user_input_id)
+    const links=data.links.map(([input,index])=>({input,t:tasks[index]}))
+    const noMatch=links.filter(x=>!x.t.user_input_id).length
+    get("title").textContent=({overview:"任务排查",timing:"耗时排查",failure:"失败排查",path:"执行链路"})[data.view]
+    get("when").textContent=(data.env==="production"?"生产环境":"测试环境")+" · 北京时间 "+data.checked
+    const counts=get("counts")
+    for(const s of ["本批输入 "+links.length,"匹配 "+(links.length-noMatch),"主任务 "+matched.length])put(counts,"strong",s)
+    for(const [key,items] of group(matched,t=>t.status))put(counts,"span",key+" "+items.length)
+    if(noMatch)put(counts,"span","未唯一匹配 "+noMatch)
+    get("notice").textContent=data.note
+    function timing(p,items){
+      const ok=items.filter(t=>t.status==="成功"), n=ok.filter(measured).length
+      if(n<2)return
+      put(p,"h3","成功任务耗时")
+      put(p,"div","已核实 "+n+" / "+ok.length+" 条 · 平台受理至首份结果保存 · 分:秒","text-small text-muted")
+      const entries=[]
+      for(const [kind,rs] of group(ok,t=>t.kind||"类型未确认")){
+        const byModel=group(rs,t=>[t.model||"型号未确认",t.channel].filter(Boolean).join(" · "))
+        if(byModel.size>1)entries.push({key:kind+"合计",rs,total:true})
+        for(const [key,list] of byModel)entries.push({key:byModel.size===1?kind+" · "+key:key,rs:list})
+      }
+      const p90=entries.some(e=>e.rs.filter(measured).length>=10)
+      const p95=entries.some(e=>e.rs.filter(measured).length>=20)
+      const limit=data.threshold
+      const cols=["模型 · 渠道","样本","平均","中位数"]
+      if(p90)cols.push("P90")
+      if(p95)cols.push("P95")
+      cols.push("最长",">"+(limit%60?limit+" 秒":limit/60+" 分"))
+      const body=table(p,cols)
+      const rows=entries.map(e=>({...e,v:sorted(e.rs)}))
+      const scale=Math.max(1,...rows.map(({v})=>p90?(v.length>=10?quant(v,90):0):median(v)))
+      function metric(x){return cell=>{
+        if(x!=null)bar(put(cell,"span",null,"cl-bar"),0,x/scale)
+        put(cell,"span",fmt(x),"cl-time")
+      }}
+      for(const {key,v,total} of rows){
+        const n=v.length, mid=median(v)
+        const cells=[key,n,fmt(n?v.reduce((a,b)=>a+b,0)/n:null),p90?fmt(mid):metric(mid)]
+        if(p90)cells.push(metric(n>=10?quant(v,90):null))
+        if(p95)cells.push(fmt(n>=20?quant(v,95):null))
+        cells.push(fmt(v[n-1]),n?v.filter(s=>s>limit).length:"—")
+        line(body,cells,total)
+      }
+    }
+    function details(p,t,input,opened=false){
+      const box=put(p,"details",null,"cl-detail")
+      box.open=opened
+      const summary=put(box,"summary",null,"cursor-interaction")
+      const top=put(summary,"span",null,"cl-task")
+      const pending=["处理中","待处理"].includes(t.status)&&t.start!=null
+      const elapsed=pending?"已等 "+fmt(data.cutoff-t.start):fmt(t.seconds)
+      for(const value of [input,t.status,[t.model,t.channel,t.stage].filter(Boolean).join(" · ")||"—",elapsed])put(top,"span",value)
+      const facts=put(box,"dl",null,"cl-evidence text-small")
+      for(const [label,value] of [
+        ["主任务",t.user_input_id!==input?t.user_input_id:null],["上游原单",t.external],
+        ["平台受理",t.start!=null?local(t.start):null],["首次保存",t.end!=null?local(t.end):null],
+        [t.status==="失败"?"最终阻断":"诊断",t.reason],["已恢复告警",t.warning],
+        ["重试与降级",t.recovery],["交付",t.delivery],["证据",t.proof],["建议",t.action]
+      ])if(value){put(facts,"dt",label,"text-muted");put(facts,"dd",value)}
+      const steps=t.steps||[]
+      if(!steps.length)return
+      const complete=steps.filter(s=>s.start!=null&&s.end!=null)
+      const from=Math.min(...complete.map(s=>s.start)),to=Math.max(...complete.map(s=>s.end))
+      const axis=to>from
+      const cols=["阶段 / 尝试","状态","开始","结束","耗时"]
+      if(axis)cols.push("同一时间轴")
+      const body=table(box,cols)
+      const showTime=x=>x==null?"—":axis&&local(from).slice(0,10)===local(to).slice(0,10)?local(x).slice(11):stamp(x)
+      for(const s of steps){
+        const cells=[cell=>{
+          put(cell,"div",s.stage)
+          const notes=[s.model,s.channel,s.external,s.proof].filter(Boolean).join(" · ")
+          if(notes)put(cell,"div",notes,"text-small text-muted")
+        },s.status,showTime(s.start),showTime(s.end),fmt(s.seconds)]
+        if(axis)cells.push(cell=>{
+          if(s.start==null||s.end==null){cell.textContent="—";return}
+          const track=put(cell,"div",null,"cl-timeline")
+          bar(track,(s.start-from)/(to-from),(s.end-s.start)/(to-from))
+        })
+        line(body,cells)
+      }
+    }
+    function causes(p,items){
+      for(const [label,subset,key] of [
+        ["最终阻断",items.filter(t=>t.status==="失败"),t=>t.reason||"具体原因未确认"],
+        ["已恢复告警",items.filter(t=>t.warning),t=>t.warning]
+      ]){
+        if(!subset.length)continue
+        const section=put(p,"section")
+        put(section,"h3",label+" · "+subset.length+" 条")
+        for(const [reason,rs] of [...group(subset,key)].sort((a,b)=>b[1].length-a[1].length)){
+          const box=put(section,"details",null,"cl-detail")
+          const row=put(put(box,"summary",null,"cursor-interaction"),"span",null,"cl-cause")
+          put(row,"span",reason)
+          bar(put(row,"span"),0,rs.length/subset.length)
+          put(row,"span",rs.length+" 条")
+          put(row,"span",pct(rs.length,subset.length))
+          for(const t of rs)details(box,t,t.input)
+        }
+      }
+    }
+    const trend=get("trend")
+    let points=[]
+    function draw(){
+      trend.replaceChildren()
+      trend.hidden=!points.length
+      if(!points.length)return
+      put(trend,"h3","按提交时段查看耗时")
+      const key=put(trend,"div",null,"cl-summary text-small")
+      const series=[["中位数","var(--a)","mid"]]
+      if(points.some(p=>p.p90!=null))series.push(["P90","var(--b)","p90"])
+      for(const [label,color] of series){
+        const s=put(key,"span")
+        put(s,"i",null,"cl-dot").style.background=color
+        s.append(label)
+      }
+      const svg=document.createElementNS("http://www.w3.org/2000/svg","svg")
+      svg.setAttribute("class","cl-axis")
+      svg.setAttribute("role","img")
+      svg.setAttribute("aria-label","各小时成功任务生成耗时，分和秒")
+      trend.append(svg)
+      const w=Math.max(240,trend.clientWidth), left=48,right=w-28
+      const start=points[0].hour,end=points.at(-1).hour
+      const top=Math.max(1,...points.map(p=>p.p90??p.mid))
+      const x=h=>left+(h-start)*(right-left)/(end-start),y=v=>140-119*v/top
+      function mark(tag,attrs,text){
+        const e=document.createElementNS(svg.namespaceURI,tag)
+        for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v)
+        if(text!=null)e.textContent=text
+        svg.append(e)
+        return e
+      }
+      for(const v of [0,top/2,top]){
+        mark("line",{x1:left,x2:right,y1:y(v),y2:y(v),stroke:"var(--border)","stroke-dasharray":"3 4"})
+        mark("text",{x:left-8,y:y(v)+4,"text-anchor":"end"},fmt(v))
+      }
+      let last=-Infinity
+      for(const p of points){
+        if(p.hour!==end&&(x(p.hour)-last<54||right-x(p.hour)<54))continue
+        mark("text",{x:x(p.hour),y:162,"text-anchor":"middle"},p.label)
+        last=x(p.hour)
+      }
+      for(const [name,color,k] of series){
+        let prev
+        for(const p of points){
+          if(p[k]==null){prev=null;continue}
+          if(prev&&p.hour===prev.hour+1)mark("line",{x1:x(prev.hour),x2:x(p.hour),y1:y(prev[k]),y2:y(p[k]),stroke:color,"stroke-width":2})
+          const tip=p.label+" · "+p.n+" 条 · "+name+" "+fmt(p[k])
+          mark("circle",{cx:x(p.hour),cy:y(p[k]),r:4,fill:color,"aria-label":tip,"data-tooltip":tip})
+          prev=p
+        }
+      }
+      const peak=points.reduce((a,b)=>(b.p90??b.mid)>(a.p90??a.mid)?b:a)
+      mark("text",{x:x(peak.hour),y:y(peak.p90??peak.mid)-8,"text-anchor":"middle"},fmt(peak.p90??peak.mid))
+      const strip=put(trend,"div",null,"viz-row")
+      const label=put(strip,"label",null,"form-label")
+      put(label,"span","查看提交小时","sr-only")
+      const hour=put(label,"select",null,"form-select")
+      for(const p of points)hour.add(new Option(p.label,String(p.hour)))
+      const readout=put(strip,"span",null,"text-small")
+      function read(p){
+        hour.value=String(p.hour)
+        readout.textContent=[p.n+" 条成功","中位数 "+fmt(p.mid),p.p90!=null?"P90 "+fmt(p.p90):""].filter(Boolean).join(" · ")
+      }
+      hour.addEventListener("change",()=>read(points[hour.selectedIndex]))
+      read(peak)
+      function inspect(event){
+        const pos=event.clientX-svg.getBoundingClientRect().left
+        read(points.reduce((a,b)=>Math.abs(x(b.hour)-pos)<Math.abs(x(a.hour)-pos)?b:a))
+      }
+      svg.addEventListener("pointermove",inspect)
+      svg.addEventListener("pointerdown",inspect)
+      svg.addEventListener("click",inspect)
+    }
+    function hourly(items){
+      const valid=items.filter(t=>measured(t)&&t.start!=null)
+      points=[]
+      if(valid.length>=10&&new Set(valid.map(t=>t.kind)).size===1){
+        const buckets=group(valid,t=>Math.floor(t.start/3600))
+        const day=new Set(valid.map(t=>local(t.start).slice(0,10))).size===1
+        for(const [hour,rs] of [...buckets].sort((a,b)=>a[0]-b[0])){
+          if(rs.length<3)continue
+          const v=sorted(rs)
+          const label=local(hour*3600).slice(day?11:5,13)+"时"
+          points.push({hour,label,n:v.length,mid:median(v),p90:v.length>=10?quant(v,90):null})
+        }
+      }
+      if(points.length<2)points=[]
+      draw()
+    }
+    const controls=get("controls"),filters=[]
+    for(const [k,label] of [["status","状态"],["model","模型"],["channel","渠道"],["order","排序"]]){
+      const options=k==="order"?["输入顺序","耗时从长到短","耗时从短到长"]:[...new Set(tasks.map(t=>t[k]).filter(Boolean))]
+      if(links.length<2||options.length<2||(k==="order"&&matched.filter(measured).length<2))continue
+      const field=put(controls,"label",label,"form-label")
+      const select=put(field,"select",null,"form-select")
+      if(k!=="order")select.add(new Option("全部",""))
+      for(const opt of options)select.add(new Option(opt,opt))
+      filters.push({k,select})
+    }
+    function update(){
+      const selected=Object.fromEntries(filters.map(({k,select})=>[k,select.value]))
+      const accepts=t=>filters.every(({k})=>k==="order"||!selected[k]||t[k]===selected[k])
+      const visible=links.filter(a=>accepts(a.t))
+      const items=matched.filter(accepts)
+      const order=selected.order
+      if(order&&order!=="输入顺序"){
+        const sign=order==="耗时从长到短"?-1:1
+        visible.sort(({t:a},{t:b})=>a.seconds==null?Number(b.seconds!=null):b.seconds==null?-1:sign*(a.seconds-b.seconds))
+      }
+      get("results").textContent=filters.length?"当前显示 "+visible.length+" 个输入 · "+items.length+" 个主任务 · 耗时按分:秒显示":""
+      const summary=get("summary"),records=get("records")
+      summary.replaceChildren();records.replaceChildren()
+      const blocks=data.view==="failure"?[causes,timing]:[timing,causes]
+      for(const block of blocks)block(summary,items)
+      hourly(items)
+      put(records,"h3","逐条证据")
+      if(!visible.length)put(records,"div","当前组合无匹配项")
+      for(const {input,t} of visible)details(records,t,input,visible.length===1)
+      if(data.view==="path")summary.before(records)
+    }
+    function restore(state){
+      for(const {k,select} of filters){
+        const idx=state?.privateContent?.[k]
+        select.selectedIndex=Number.isInteger(idx)&&idx>=0&&idx<select.options.length?idx:0
+      }
+      update()
+    }
+    for(const {select} of filters)select.addEventListener("change",()=>{
+      update()
+      const privateContent=Object.fromEntries(filters.map(({k,select})=>[k,select.selectedIndex]))
+      window.openai?.setWidgetState?.({modelContent:null,privateContent}).catch(()=>{})
+    })
+    window.addEventListener("openai:set_globals",e=>{
+      const globals=e.detail?.globals
+      if(globals&&"widgetState" in globals)restore(globals.widgetState)
+    })
+    restore(window.openai?.widgetState)
+    let width=root.clientWidth
+    if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>{
+      if(width!==root.clientWidth){width=root.clientWidth;draw()}
+    }).observe(root)
+  })()
+  </script>
+</div>
