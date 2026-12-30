@@ -20,6 +20,19 @@
 使用 $cl-write-prd，只补充“批量导入”失败弹窗的截图 <飞书文档链接>
 ```
 
+### [cl-debug](cl-debug/SKILL.md)
+
+提供 `user_input_id` 或 `taskid` 后，逐条排查万镜台 AI 任务的失败原因、卡点、重试和交付结果。只发完整任务号也能启动排查。调用量、成本、成功率等统计分析不触发此技能。
+
+默认在已授权的生产环境只读查询，遵循对话中指定的环境。公开版提供排查流程，查询依赖本机已有的只读工具或用户提供的记录。
+
+#### 调用示例
+
+```text
+user_input_id=123456
+使用 $cl-debug 排查测试环境中 taskid=example_123456 卡在生成中的原因
+```
+
 ### ai-character-cards
 
 根据人物参考图片提炼可编辑特征，统筹设计有面容差异的原创写实人物，使用 Codex 内置生图批量生成四视图角色卡。
@@ -112,6 +125,7 @@
 ```bash
 mkdir -p ~/.codex/skills
 ln -s /absolute/path/to/skills/cl-write-prd ~/.codex/skills/cl-write-prd
+ln -s /absolute/path/to/skills/cl-debug ~/.codex/skills/cl-debug
 ln -s /absolute/path/to/skills/ai-character-cards ~/.codex/skills/ai-character-cards
 ln -s /absolute/path/to/skills/v2role-card ~/.codex/skills/v2role-card
 ln -s /absolute/path/to/skills/image-role-card ~/.codex/skills/image-role-card

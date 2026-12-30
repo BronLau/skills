@@ -1,0 +1,4 @@
+interface:
+  display_name: "cl-debug"
+  short_description: "仅按 user_input_id 或 taskid 逐条排查万镜台 AI 任务"
+  default_prompt: "使用 $cl-debug 按我提供的 user_input_id 或 taskid 逐条排查万镜台 AI 任务，给出原因和证据。"
